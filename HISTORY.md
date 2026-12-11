@@ -1,0 +1,62 @@
+# SemantiMill project history
+
+SemantiMill explores affordable, repeatable semantic manipulation research in a physical environment. This history records implemented work and evidence; proposed hardware and future experiments are not milestones.
+
+## 2026 — Foundation
+
+### 2026-12-10 — Offline placement-evaluation foundation
+
+- Added a small Python model for placement tasks, planar object positions, rectangular zones, and scene snapshots.
+- Added a deterministic evaluator that separates scored success/failure from invalid inputs, plus synthetic tests and an offline example.
+- No robot, camera, language model, physical trial, or self-reset mechanism is implemented. The example is not an experimental result.
+- Evidence: 14 unit tests pass on CPython 3.12.13 and 3.13.14; `pytest -q` passes on 3.13.14; the offline demo runs. No release or physical benchmark is claimed.
+
+### 2026-12-10 — Hardware and portability roadmap
+
+- Recorded SO-ARM100 as the upstream base reference and RobotEd's Waveshare SO-ARM101 full kit as the planned hardware target.
+- Selected RobotEd's circle/square/triangle Shapes Training Kit concept as the first software task family; physical parts and fit remain unvalidated. The broader SO-101 Lab Pack objects are deferred.
+- Documented a clean-clone architecture around optional LeRobot integration, read-only diagnostics, per-user calibration, and explicit hardware actions. No hardware integration was added.
+
+### 2026-12-11 — Offline shape-sorting V1 slice
+
+- Added a deterministic instruction grammar for teal/orange circle, square, and triangle tasks, plus a scorer for matching-pocket placement and protected non-target objects.
+- Added circle, rectangle, and triangle pocket geometry, a JSON command-line evaluator, and a synthetic six-object trial example. Its coordinates and tolerance are demonstration-only; no RobotEd geometry was copied or asserted as measured.
+- Added a read-only setup doctor for host software, serial-port candidates, and optional calibration-file checks. It does not open ports or change motor state.
+- Documented the scope and limitations. No tests were run for this new path, and no robot, camera, model, reset mechanism, or physical trial was involved.
+
+### 2026-12-11 — MuJoCo feasibility and architecture plan
+
+- Loaded the external MuJoCo Menagerie SO-101 scene with the owner's separate MuJoCo interpreter and advanced one 5 ms step. This was a model smoke experiment only, not a SemantiMill task benchmark.
+- Added an optional `python -m semantimill.mujoco_model` inspector for external MJCF files. It reports joints, actuator control ranges, camera metadata, and optionally advances in-memory state. Its `--roboted-wrist-camera` option replaces the stock fixed-jaw/wrist-roll mesh with the integrated mount STL used by RobotEd's wrist-camera accessory, removes Menagerie's separate camera body, and adds a 32 mm module placeholder.
+- Documented a future task adapter around the dependency-free evaluator and a synthetic task scene. Linked the current LeRobot simulation interfaces and SO-101 tabletop example as references; neither implements the RobotEd Shapes Training Kit task.
+- No manipulation task scene, policy or training loop was added. The external Menagerie checkout was not modified or copied into the repository; the standalone simulator and its original viewer were left unchanged.
+
+### 2026-12-11 — Synthetic MuJoCo shape scene and state bridge
+
+- Added `python -m semantimill.mujoco_shapes`, which composes an explicitly synthetic board, six circle/square/triangle free pieces, and matching pocket outlines around the external SO-101 MJCF. Seeded start jitter is deterministic; the RobotEd-compatible wrist-camera mount is optional.
+- Added simulator-state conversion from named MuJoCo object bodies to the core task's millimeter-coordinate scene, plus a bridge to the existing scorer. The no-action status is diagnostic and explicitly ineligible as a policy result.
+- Scene composition and a zero-step snapshot were manually exercised using the supplied MuJoCo 4.1.0 environment. No policy, contact-based manipulation, training loop, physical dimensions, hardware, or sim-to-real result is claimed.
+
+### 2026-12-11 — Scripted MuJoCo shape-sorting baseline
+
+- Added an optional deterministic contact-based SO-101 pick-and-place controller that uses simulator target state and sends the resulting initial/final scenes through the existing evaluator. Circle, square, and triangle tasks each have a portable sparse-reset example; the circle uses a separate close target.
+- Updated the procedural board and pieces to a generic synthetic shape profile. The collision model uses a flat board plate; recesses and rounded board edges are not contact-modeled.
+- Changed the example to a sparse six-piece simulation fixture with an empty cell adjacent to the teal triangle target. This avoids the neighbor collisions observed in a denser layout; it is not a measured physical reset pattern.
+- The initial sparse baseline experiment covered three fixtures; the final generic-profile rerun below is the current public result. No learned policy, camera perception, physical hardware, or sim-to-real result is claimed.
+- No unit tests were added or run. The public checkout remains local; no commit, push, or publication occurred.
+
+### 2026-12-11 — Gymnasium training interface and complete sparse shape/color sweep
+
+- Added three orange-target trial fixtures to complement the teal circle, square, and triangle cases. The scripted baseline passed seeds 0–9 on each of the six sparse fixtures: 60/60 simulation successes with ±1 mm per-axis start jitter.
+- Added a Gymnasium environment with seeded reset sampling, normalized privileged-state observations, bounded Cartesian tool actions, an IK bridge to SO-101 position actuators, shaped simulation rewards, and independent scorer-based success. Added an optional Stable-Baselines3 PPO training/evaluation command.
+- Gymnasium's environment checker passed with all six fixtures, repeated resets with the same seed returned identical observations, and a 256-step PPO integration smoke run across all fixtures completed with 0/6 scorer successes. This is an integration check, not a policy benchmark; no learned policy has demonstrated sorting.
+- Verified with Gymnasium 1.2.3, Stable-Baselines3 2.9.2, PyTorch 2.15.0 CPU, MuJoCo 4.1.0, and MuJoCo Menagerie commit `526cc497b73413ecd990200b926be9357c6e6b26`. The model and simulator remain external dependencies.
+- Cloned the committed branch into a clean local Git checkout and verified all 14 existing unit tests, the offline demo, read-only doctor, an orange-circle MuJoCo baseline, and the Gymnasium checker across all six fixtures.
+- The policy sees ground-truth object poses and labels; this result is simulation-only and provides no camera, physical, or sim-to-real evidence. The board collision and piece contacts remain approximate. No new unit tests were added; the existing suite covers only the original placement evaluator.
+
+### 2026-12-11 — Generic-profile rerun and portability review
+
+- Replaced all task-board and piece dimensions in the public fixtures and simulator with a generic illustrative profile. The profile is not a product model and must be measured against physical parts before any fit or compatibility claim.
+- Reran the scripted baseline on all six shape/color fixtures for seeds 0–9; each scored 10/10 (60/60 total) on the current sparse layouts.
+- Added nine dependency-free tests for instruction parsing and shape scoring, including invalid-trial handling. All 23 unit tests, Gymnasium's checker, deterministic reset checks, declared observation bounds, offline examples, read-only doctor, and optional PPO integration smoke passed or completed. The PPO smoke completed 256 steps and scored 0/6; no learned sorting success is established.
+- A fresh local Git clone passed the core checks on the same host. This does not establish portability on another PC or physical hardware support. No physical or camera-perception trial was run.

@@ -1,0 +1,14 @@
+﻿# Current limitations
+
+- No SO-101 physical driver, physical camera integration, calibration workflow, safety controller, or physical-cell design is implemented. The previously configured arms are unavailable here; no physical trial has been run.
+- MuJoCo and Gymnasium are optional. The PPO path trains on privileged simulator identity, labels, and pose with simulator-shaped rewards. It has no camera input or perception policy, and no learned sorting success has been established.
+- The board and pieces use generic illustrative dimensions and a synthetic layout. The board is one flat collision plate; pocket recesses, board corner radii, and printed-part contact surfaces are not collision-modeled. Object materials and friction are approximations. This is not a physical-kit model.
+- The wrist-camera mount follows the upstream 32 × 32 mm mount STL, but the camera module, lens, sensor center, field of view, and physical extrinsics are placeholders. The mount and module have no collision geometry.
+- The reported 10/10 scripted simulation result applies to each of six sparse six-piece fixtures (three shapes × two colors), one controller setup, and seeds 0–9. Each fixture leaves the target's adjacent start cell empty. The denser initial layout disturbed neighbors. No success rate is established for denser or broader reset distributions, and no simulation result predicts physical performance.
+- The PPO path has only had a 256-step integration smoke run (0/6 scorer successes). This checks execution, not policy learning or task performance.
+- The evaluator uses one planar center per object. It does not check full object containment, rotation, height, visibility, graspability, collision, measurement uncertainty, or camera error.
+- Shape identity, color, pocket geometry, and simulator state are supplied as ground truth to the Gymnasium policy and reward calculation. The scorer is a separate function, but this repository does not enforce an adversarial or process-isolated policy/evaluator boundary.
+- The instruction parser supports only a fixed grammar for teal/orange circles, squares, and triangles. It is not open-ended language understanding.
+- The displacement tolerance is an explicit task input; no physical tolerance has been measured for the training board.
+- The doctor reports host software, possible serial-port names, and optional local calibration-file presence. It does not confirm device identity, configure motors, or connect to an arm.
+- The Gymnasium reset samples among configured JSON fixtures and applies seeded position jitter; it is not a physical or self-randomizing reset mechanism. There is no multi-layout benchmark, image observation, dataset recorder, or physical training path. Simulation, synthetic examples, and future physical results must remain separately labeled.

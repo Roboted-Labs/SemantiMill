@@ -1,0 +1,97 @@
+# Project roadmap
+
+This roadmap starts from the open SO-ARM100 project, then narrows the target to the SO-ARM101 hardware and training objects available through RobotEd. The offline placement and V1 shape-sorting contracts are implemented locally; hardware connection, teleoperation, and physical scoring remain unimplemented.
+
+## 1. Establish the hardware and task baseline
+
+### Arm reference: SO-ARM100, then SO-ARM101
+
+Begin by understanding the [TheRobotStudio SO-ARM100 repository](https://github.com/TheRobotStudio/SO-ARM100): its original arm design, mechanical parts, build instructions, and relationship to the LeRobot software stack. The same upstream repository now presents SO-ARM101 as the next-generation design and labels the SO-100 documentation as deprecated. Use SO-ARM100 as the historical/base reference, and use SO-ARM101 as the project’s planned physical arm.
+
+The planned hardware is RobotEd’s **SO-101 Full Kit**, using its current Waveshare SO-ARM101 SE electronics configuration with RobotEd’s printed frame parts. The SE setup has encoder-only units in the leader and powered servos in the follower, so software setup must identify the two roles separately. Recheck the delivered kit and revision before connecting it; supplier packages can change. RobotEd describes the full kit as configured electronics plus printed structural parts on its [kit page](https://roboted.ch/en/shop/so-101-robot-arm-kit), and documents the current SE build in its [assembly guide](https://roboted.ch/en/builds/so-101).
+
+### First task objects: RobotEd Shapes Training Kit
+
+The V1 software profile follows the RobotEd Shapes Training Kit concept selected for this project: circle, square, and triangle objects, with teal and orange variants, sorted into matching pockets. Each episode moves one selected color/shape object while treating the remaining pieces as protected distractors. This avoids asking two same-shape objects to occupy the same pocket in one episode.
+
+The configured labels are task metadata only. The simulation uses generic illustrative dimensions and a synthetic pocket layout; it is not a model of the physical board. Measure the delivered parts and verify provenance before claiming physical compatibility or adding product geometry. See the [V1 task contract](shapes-v1.md).
+
+RobotEd's broader [SO-101 Lab Pack](https://roboted.ch/en/institutions) describes additional cubes, blocks, cylinders, a container, a handle, and a manipulation tray. Defer those object families until the first shape-sorting task is repeatable; each needs measured geometry and its own task contract.
+
+## 2. Keep the first software layer offline and portable
+
+Retain a small, platform-independent research core for task definitions, shape metadata, trial records, and independent scoring. It must run from a clean Git clone without RobotEd repository files, a machine-specific source path, an attached robot, a camera, or a GPU.
+
+The physical setup should be layered on top of that core:
+
+```mermaid
+flowchart TD
+    Clone[Fresh SemantiMill clone] --> Install[Install documented Python environment]
+    Install --> Check[SemantiMill doctor: versions, OS, optional dependencies, serial-port visibility]
+    Check --> Guide[Guided SO-101 setup using upstream assembly and LeRobot instructions]
+    Guide --> Cal[Per-arm motor setup and calibration, explicitly confirmed]
+    Cal --> Adapter[Optional SemantiMill adapter for the supported LeRobot API]
+    Adapter --> Arm[RobotEd Waveshare SO-ARM101 leader and follower]
+    Arm --> Trial[Supervised bounded task run]
+    Trial --> Score[Independent evaluator and local trial record]
+```
+
+The doctor/check command is intended to be diagnostic and read-only: report the host environment, installed software, visible USB serial ports, and whether expected local calibration files exist. It should not write motor EEPROM, calibrate, enable torque, or move an arm. Any command that changes motor configuration or requests motion must be a separate, explicit step with clear prompts.
+
+## 3. Use upstream arm setup, add SemantiMill readiness checks
+
+Do not fork or reimplement the SO-ARM100/101 mechanical repository. Follow its current SO-101 assembly guidance for the arm and Hugging Face LeRobot’s SO-101 workflow for software, Feetech support, port selection, motor IDs, and calibration. SemantiMill should add a thin optional adapter only after the upstream API/version is pinned and tested.
+
+The setup experience should make the two arm roles clear:
+
+1. Identify the leader and follower USB adapters on the current computer.
+2. Confirm that motor IDs and baud rates match the selected kit’s setup; changing them is an explicit hardware-writing operation.
+3. Run the upstream calibration for each arm and assign stable local names.
+4. Let SemantiMill check software/configuration readiness, then start only an explicitly selected, supervised task mode.
+
+The exact COM port or `/dev/tty*` path is machine-specific and must not be committed. Calibration is specific to an arm and is stored outside the public repository using LeRobot’s normal per-user configuration location. A second PC should clone and install the project, repeat readiness checks, and either use existing calibration for the same physical arms or recalibrate them; it should never depend on files from the first PC’s checkout.
+
+## 4. Define portability through a clean-clone acceptance target
+
+“Works on another PC” means a new user can:
+
+1. Clone the public repository and install the documented core environment without editing source paths.
+2. Run the offline example and checks without RobotEd’s private workspace or local data.
+3. Ask the doctor to report missing Python packages, unsupported/unverified host setup, and visible serial-port candidates without touching motor state.
+4. Follow the same upstream setup guide to configure the correct leader/follower ports and their own local calibration.
+5. Connect through the supported LeRobot API and run a bounded, supervised baseline once the hardware path has passed review.
+
+Initially, document a tested compatibility matrix rather than claiming every OS works. Keep operating-system-specific port discovery behind a small interface. Test the core on Windows and Linux; only list a host/arm combination as hardware-supported after it has been physically checked. Do not commit serial-port names, calibration data, personal device identifiers, raw recordings, or local experiment output.
+
+## Optional MuJoCo simulation workstream
+
+The separate MuJoCo environment loads the external Menagerie SO-101 scene. SemantiMill includes a dependency-isolated inspector, an in-memory wrist-mount composer, a procedural generic shape-board scene, a simulator-state bridge, a scripted contact baseline, a Gymnasium environment, and an optional PPO trainer. Six six-piece scripted fixtures cover the three target shapes in both colors; each scored 10/10 across seeds 0–9 with up to 1 mm reset jitter and leaves the target's adjacent cell empty. Board recesses and corner radii are visual only. The Gymnasium observation contains privileged simulator state, not camera perception. A short PPO integration smoke scored 0/6; no learned sorting success, calibrated camera, physical result, or sim-to-real evidence has been established.
+
+Keep the simulation path parallel to hardware work and optional for a clean clone. The contact baseline is a deterministic experiment, while the PPO trainer is a separate learning path and currently has no reported successful policy. The Gymnasium action/observation schema is implemented. Continue with denser start arrangements, improve board/object contacts, and compare the scripted and learned controllers under the same scorer. Do not assume the public cube-and-box SO-101 scene represents the Shapes Training Kit task. See [the simulation guide](simulation.md).
+
+## 5. Milestones and exit conditions
+
+| Milestone | Work | Exit condition |
+| --- | --- | --- |
+| M0 — Offline foundation | Task and placement evaluator; synthetic examples; current docs | Runs from a clean clone without hardware; scope and synthetic evidence are explicit. **Verified in a clean local Git clone on Windows 11: 23 unit tests, offline demo, and doctor passed.** The optional shape-sorting simulation is exercised separately; no physical evidence. |
+| M1 — SO-ARM100/101 baseline review | Map upstream design, current SO-101 instructions, RobotEd kit revision, controller and software requirements | Public hardware/software bill of materials and source/licence references are recorded; no guessed port, revision, or calibration assumptions. **Research started.** |
+| M2 — Portable setup design | Add install instructions, host compatibility matrix, read-only doctor, and local-data rules | Clean-clone acceptance procedure is documented; setup does not depend on another repository path. **Offline and simulation paths verified in a fresh local Git clone on Windows 11 using external MuJoCo/Menagerie dependencies. A different PC and physical setup remain unverified.** |
+| M3 — Simulation scene slice | Load external SO-101 MJCF, optionally replace the stock wrist mesh with the integrated wrist-camera mount, compose task geometry, and map object state to the scorer | **Implemented locally.** Scene compiles and emits seeded state snapshots; core dependency stays MuJoCo-free. Board recesses and camera optics remain approximate. |
+| M4 — Simulation policy workflow | Establish a contact baseline, Gymnasium interface, and optional training/evaluation path; improve contact realism and layouts | **Scripted baseline: 60/60 across six sparse fixtures. Gymnasium API and PPO loop implemented and smoke-trained; no learned sorting success yet.** Dense starts, realistic contact geometry, camera observations, and LeRobot integration remain open. No physical-transfer claim. |
+| M5 — Hardware readiness | Verify a real RobotEd kit, host OS, serial adapters, cameras if needed, safe workspace and independent stop | Supported kit/host pair, approved physical limits, and setup path are documented before any movement. |
+| M6 — LeRobot hardware connection slice | Implement optional, version-pinned LeRobot adapter and harmless connection/readiness reporting | Supervised hardware check succeeds on each claimed platform; no hidden EEPROM writes or motion on connect. |
+| M7 — Shape-based task baseline | V1 offline color/shape instruction grammar, scene schema, and independent geometric scorer; later measured board profile and supervised leader/follower baseline | Offline synthetic task scores explicitly supplied state; later physical baseline records failures, interventions, and scorer limitations. **Offline contract implemented locally; physical work pending hardware availability and review.** |
+| M8 — Research comparison | Compare fixed scenes, object randomization, and reset approaches against measured criteria | Protocol is frozen in advance; report reset reliability, scene diversity, time, operator interventions, failures, and safety events. |
+| M9 — Release and publication | Review evidence, attribution, licences, privacy, reproducibility and clean-clone setup | Release contains only supported claims and public-safe project files; publication occurs only under an authorized release scope. |
+
+M5 and later hardware work require separate review and authorization. This roadmap does not grant authority to assemble, calibrate, actuate, purchase equipment, run physical trials, or publish changes.
+
+## References
+
+- [TheRobotStudio SO-ARM100/SO-ARM101 repository](https://github.com/TheRobotStudio/SO-ARM100)
+- [Waveshare SO-ARM100/101 product and package comparison](https://www.waveshare.com/so-arm100-3dp-parts-kit.htm)
+- [Waveshare SO-ARM100/101 assembly wiki](https://www.waveshare.com/wiki/SO-ARM100/101_Kit_Aassembly)
+- [RobotEd SO-101 Full Kit and current SE build guide](https://roboted.ch/en/builds/so-101)
+- [RobotEd SO-101 Lab Pack](https://roboted.ch/en/institutions)
+- [Hugging Face LeRobot SO-101 setup](https://huggingface.co/docs/lerobot/so101)
+- [Hugging Face LeRobot installation and optional Feetech extra](https://huggingface.co/docs/lerobot/installation)

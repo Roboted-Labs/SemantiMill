@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.semantimill/
+.env
+outputs/
+mission.md
+PLAN.md
+STATE.md
+RUN_LOG.md
+DECISIONS.md
+EXPERIMENT_QUEUE.md
+PUBLICATION_QUEUE.md
+PHOTO_REQUESTS.md
+semantimill-private/

@@ -1,0 +1,4 @@
+-r requirements-simulation.txt
+gymnasium==1.2.3
+stable-baselines3==2.9.2
+torch==2.15.0

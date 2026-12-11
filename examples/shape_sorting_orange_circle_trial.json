@@ -1,0 +1,169 @@
+{
+  "coordinate_unit": "mm",
+  "evidence_note": "Generic simulator-only example geometry; shape and color labels support the task, but board dimensions, object sizes, pocket layout, and reset positions are illustrative values and are not copied from or fitted to the physical RobotEd kit.",
+  "task_id": "shapes-v1-isolated-orange-circle",
+  "instruction": "Move the orange circle to the circle pocket.",
+  "preservation_tolerance_mm": 1.0,
+  "initial_scene": {
+    "objects": [
+      {
+        "object_id": "teal-circle",
+        "shape": "circle",
+        "color": "teal",
+        "x_mm": -80.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "orange-circle",
+        "shape": "circle",
+        "color": "orange",
+        "x_mm": -80.0,
+        "y_mm": 0.0
+      },
+      {
+        "object_id": "orange-square",
+        "shape": "square",
+        "color": "orange",
+        "x_mm": -40.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "teal-square",
+        "shape": "square",
+        "color": "teal",
+        "x_mm": 0.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "teal-triangle",
+        "shape": "triangle",
+        "color": "teal",
+        "x_mm": 40.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "orange-triangle",
+        "shape": "triangle",
+        "color": "orange",
+        "x_mm": 80.0,
+        "y_mm": 45.0
+      }
+    ],
+    "pockets": [
+      {
+        "shape": "circle",
+        "geometry": "circle",
+        "center_x_mm": 28.0,
+        "center_y_mm": -33.0,
+        "radius_mm": 22.0
+      },
+      {
+        "shape": "square",
+        "geometry": "rectangle",
+        "min_x_mm": 50.0,
+        "min_y_mm": -18.0,
+        "max_x_mm": 86.0,
+        "max_y_mm": 18.0
+      },
+      {
+        "shape": "triangle",
+        "geometry": "triangle",
+        "vertices_mm": [
+          [
+            15.0,
+            15.452994616207485
+          ],
+          [
+            55.0,
+            15.452994616207485
+          ],
+          [
+            35.0,
+            50.09401076758503
+          ]
+        ]
+      }
+    ]
+  },
+  "final_scene": {
+    "objects": [
+      {
+        "object_id": "teal-circle",
+        "shape": "circle",
+        "color": "teal",
+        "x_mm": -80.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "orange-circle",
+        "shape": "circle",
+        "color": "orange",
+        "x_mm": 28.0,
+        "y_mm": -33.0
+      },
+      {
+        "object_id": "orange-square",
+        "shape": "square",
+        "color": "orange",
+        "x_mm": -40.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "teal-square",
+        "shape": "square",
+        "color": "teal",
+        "x_mm": 0.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "teal-triangle",
+        "shape": "triangle",
+        "color": "teal",
+        "x_mm": 40.0,
+        "y_mm": 45.0
+      },
+      {
+        "object_id": "orange-triangle",
+        "shape": "triangle",
+        "color": "orange",
+        "x_mm": 80.0,
+        "y_mm": 45.0
+      }
+    ],
+    "pockets": [
+      {
+        "shape": "circle",
+        "geometry": "circle",
+        "center_x_mm": 28.0,
+        "center_y_mm": -33.0,
+        "radius_mm": 22.0
+      },
+      {
+        "shape": "square",
+        "geometry": "rectangle",
+        "min_x_mm": 50.0,
+        "min_y_mm": -18.0,
+        "max_x_mm": 86.0,
+        "max_y_mm": 18.0
+      },
+      {
+        "shape": "triangle",
+        "geometry": "triangle",
+        "vertices_mm": [
+          [
+            15.0,
+            15.452994616207485
+          ],
+          [
+            55.0,
+            15.452994616207485
+          ],
+          [
+            35.0,
+            50.09401076758503
+          ]
+        ]
+      }
+    ]
+  }
+}

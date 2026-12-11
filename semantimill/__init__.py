@@ -1,0 +1,51 @@
+"""Offline research primitives for SemantiMill."""
+
+from .evaluation import (
+    EvaluationReason,
+    EvaluationStatus,
+    ObjectPosition,
+    PlacementEvaluation,
+    PlacementTask,
+    Point2D,
+    RectZone,
+    SceneSnapshot,
+    evaluate_placement,
+)
+from .shape_sorting import (
+    CircleZone,
+    Shape,
+    ShapeColor,
+    ShapeEvaluationReason,
+    ShapeObjectPosition,
+    ShapePocket,
+    ShapeSortingEvaluation,
+    ShapeSortingScene,
+    ShapeSortingTask,
+    TriangleZone,
+    evaluate_shape_sorting,
+    parse_shape_sorting_instruction,
+)
+
+__all__ = [
+    "EvaluationReason",
+    "EvaluationStatus",
+    "ObjectPosition",
+    "PlacementEvaluation",
+    "PlacementTask",
+    "Point2D",
+    "RectZone",
+    "SceneSnapshot",
+    "CircleZone",
+    "Shape",
+    "ShapeColor",
+    "ShapeEvaluationReason",
+    "ShapeObjectPosition",
+    "ShapePocket",
+    "ShapeSortingEvaluation",
+    "ShapeSortingScene",
+    "ShapeSortingTask",
+    "TriangleZone",
+    "evaluate_placement",
+    "evaluate_shape_sorting",
+    "parse_shape_sorting_instruction",
+]
