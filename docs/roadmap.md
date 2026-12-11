@@ -92,6 +92,12 @@ One upstream behavior must be reviewed at the pinned version: the current LeRobo
 
 V2 proves a person can command a real grasp and place. V3 makes the robot select and move the requested piece: measure the delivered Shapes Training Kit board and objects, select and calibrate the actual wrist camera, map camera images to object shape/color/pose, and provide a protected source of physical scoring truth. Record demonstrations with the leader/follower pair, then compare a trained policy against teleoperation and simulation using the same scorer. Start with one shape/color instruction and one target per run. Keep perception, physical ground truth and actuation boundaries explicit; only claim autonomous sorting after held-out physical trials succeed under a frozen protocol.
 
+### V4 — build a 3D hypothesis and use it to grasp unfamiliar objects
+
+After known-shape sorting works, explore open-set object modeling as an explicit perception-and-action loop: capture RGB-D observations; segment an unfamiliar object; build a partial 3D model and, if useful, complete unseen regions as clearly marked hypotheses; propose grasp affordances; reject grasps outside the robot's reach or that collide in the measured scene; execute a supervised attempt; then use visual lift/placement evidence and available joint/gripper feedback to update the estimate. If the model is too uncertain, gather another view or ask for human teleoperation instead of guessing.
+
+This direction already has substantial prior work; see [3D object and grasp research](methodology.md#3d-object-hypotheses-and-grasp-planning-reviewed-on-2026-12-11). Compare grasping from observed depth directly against reconstruction-conditioned planning to test whether shape completion helps on the target objects. Do not treat generated geometry as ground truth or claim general object understanding from a handful of successful grasps. The present wrist-camera placeholder is not a calibrated RGB-D sensor, and this V4 work requires a selected depth source, camera calibration, and uncertainty-aware physical evaluation.
+
 ## 5. Milestones and exit conditions
 
 | Milestone | Work | Exit condition |
@@ -106,6 +112,7 @@ V2 proves a person can command a real grasp and place. V3 makes the robot select
 | M7 — Shape-based task baseline (V1 offline; V3 autonomous) | V1 instruction grammar, scene schema and independent scorer; measured board/camera profile and policy-controlled physical baseline | **Offline contract implemented and tested.** Autonomous physical work requires V2 acceptance, measured kit geometry, camera calibration and held-out evaluation. |
 | M8 — Research comparison | Compare fixed scenes, object randomization, and reset approaches against measured criteria | Protocol is frozen in advance; report reset reliability, scene diversity, time, operator interventions, failures, and safety events. |
 | M9 — Release and publication | Review evidence, attribution, licences, privacy, reproducibility and clean-clone setup | Release contains only supported claims and public-safe project files; publication occurs only under an authorized release scope. |
+| M10 — 3D hypotheses and open-set grasping (V4) | Compare direct grasp planning from observed RGB-D with grasp planning over uncertainty-labelled shape completion; use active observation and attempt feedback | Held-out novel-object trials show whether completion improves verified grasp/place performance on the supported arm; uncertain predictions can defer safely. No generality claim without broad evaluation. |
 
 V2 and later hardware work require the physical arms and a hardware/safety review. This roadmap does not itself authorize EEPROM changes, calibration, torque enable, actuation, purchases, physical trials, data uploads, or publication.
 
