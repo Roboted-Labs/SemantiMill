@@ -66,6 +66,10 @@ POSITION_CLEANUP_ITERATIONS = 60
 JOINT_LIMIT_MARGIN_DEG = 3.0
 WRIST_LOOK_HEIGHT_MM = 25.0
 WRIST_MAX_CORRECTION_MM = 25.0
+# Close to the table the gripper shades the target; shaded pieces keep their
+# hue and saturation but fall below the overhead camera's brightness floor.
+WRIST_MIN_VALUE = 12
+WRIST_MIN_AREA_RATIO = 0.7
 MIN_MOVE_S = 0.15
 SETTLE_S = 0.2
 GRIP_S = 1.5
@@ -616,7 +620,7 @@ def _execute(executor, scene, plan, settings, track_body, target_colour, wrist_c
             expected = camera.project((xy_mm[0], xy_mm[1], plane_z_mm))
         except ValueError:
             return None
-        blob = locate_colour_blob(executor.wrist_rgb(), target_colour, expected)
+        blob = locate_colour_blob(executor.wrist_rgb(), target_colour, expected, min_value=WRIST_MIN_VALUE)
         row: dict[str, Any] = {"stage": stage, "expected_px": [round(v, 1) for v in expected]}
         located = None
         if blob is not None:
@@ -625,11 +629,22 @@ def _execute(executor, scene, plan, settings, track_body, target_colour, wrist_c
             except ValueError:
                 located = None
             row["blob_px"] = [round(v, 1) for v in blob.pixel_centroid]
+            row["blob_area_px"] = blob.area_px
+            # Each look is closer than the last, so the target should not
+            # shrink; when it does, something nearer, such as a cup rim, hides
+            # part of it and the centroid is biased.
+            if blob_areas and blob.area_px < WRIST_MIN_AREA_RATIO * blob_areas[-1]:
+                located = None
+                row["partly_hidden"] = True
+            else:
+                blob_areas.append(blob.area_px)
         if located is not None and math.dist(located, xy_mm) > WRIST_MAX_CORRECTION_MM:
             located = None
         row["located_mm"] = [round(v, 2) for v in located] if located is not None else None
         trace.append({**row, **tracked()})
         return located
+
+    blob_areas: list[int] = []
 
     executor.move_joints([executor.goal[0], *READY_POSE_RAD[1:4], executor.goal[4], executor.goal[5]])
     executor.move_joints([*READY_POSE_RAD[:4], roll, open_rad])

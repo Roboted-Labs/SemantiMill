@@ -3,6 +3,12 @@
 SemantiMill explores affordable, repeatable semantic manipulation research in a physical environment. This history records implemented work and evidence; proposed hardware and future experiments are not milestones.
 
 
+### 2026-12-13 - Fewer missed grasps in the simulated cup task
+
+- Diagnosed the missed grasps on development seeds. Two causes were fixed in the wrist-camera correction: close to the table the gripper's shadow made the target too dark to detect, and a nearby cup rim could hide part of the target and bias its position. The wrist camera now accepts shaded target pixels, and a look in which the target appears smaller than in the previous, more distant look is not trusted.
+- Results, 100 episodes per run, camera perception: development seeds 1 to 182 unchanged at 48/59; development seeds 183 to 347 from 40/56 to 43/56; validation, not used for tuning, from 49/69 to 51/69 (Wilson 95 % interval 0.625 to 0.828), with missed grasps down from 10 to 8.
+- Still open: next to a cup, no top-down grasp may keep the gripper clear of the rim, and the wrist camera's oblique view leaves a position error of several millimetres in some poses.
+
 ### 2026-12-13 - Simulated cup task, end to end
 
 - Added the offline pipeline for "Put the [colour] [shape] into the cup": instruction parser, attribute grounding with fail-closed refusals, a randomised scene sampler with fixed splits (scene-spec-3, split-2), a MuJoCo renderer with overhead and wrist cameras and ground-truth records, palette perception, a geometric pick-and-place planner, a closed-loop simulated executor, an evaluation harness with Wilson intervals, and a viewer and video recorder.

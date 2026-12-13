@@ -685,13 +685,16 @@ def locate_colour_blob(
     config: PaletteConfig | None = None,
     search_radius_px: float = 120.0,
     min_area_px: int = 60,
+    min_value: int | None = None,
 ) -> ColourBlob | None:
     """Find the region of one palette colour nearest to where it is expected.
 
     Used for look-then-move corrections from a camera without a table
     calibration, such as the wrist camera: the image is white-balanced against
     the median of its reasonably bright, not strongly coloured pixels, which
-    are mostly table even when the light is tinted.
+    are mostly table even when the light is tinted. ``min_value`` overrides
+    the configured brightness floor, for a camera whose own arm can shade
+    the target.
     """
 
     import numpy as np
@@ -711,7 +714,8 @@ def locate_colour_blob(
     in_band = np.zeros(hue.shape, dtype=bool)
     for low, high in palette[colour_name].hue_ranges:
         in_band |= (hue >= low) & (hue <= high)
-    mask = open_mask(in_band & (hsv[..., 1] >= config.min_saturation) & (hsv[..., 2] >= config.min_value), 1)
+    floor = config.min_value if min_value is None else min_value
+    mask = open_mask(in_band & (hsv[..., 1] >= config.min_saturation) & (hsv[..., 2] >= floor), 1)
     labels, count = label_components(mask)
     best: ColourBlob | None = None
     for label in range(1, count + 1):

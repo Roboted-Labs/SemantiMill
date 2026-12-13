@@ -102,6 +102,16 @@ class ColourBlobTests(unittest.TestCase):
         self.assertIsNotNone(blob)
         self.assertAlmostEqual(blob.pixel_centroid[0], 49.5, delta=0.6)
 
+    def test_a_lower_brightness_floor_finds_a_shaded_blob(self) -> None:
+        from semantimill.palette_perception import locate_colour_blob
+
+        self.image[150:170, 30:50] = (0.0, 0.095, 0.085)
+        self.assertIsNone(locate_colour_blob(as_uint8(self.image), "teal", (40.0, 160.0)))
+        blob = locate_colour_blob(as_uint8(self.image), "teal", (40.0, 160.0), min_value=12)
+        self.assertIsNotNone(blob)
+        self.assertAlmostEqual(blob.pixel_centroid[0], 39.5, delta=0.6)
+        self.assertEqual(blob.area_px, 400)
+
     def test_nothing_within_the_search_radius(self) -> None:
         from semantimill.palette_perception import locate_colour_blob
 

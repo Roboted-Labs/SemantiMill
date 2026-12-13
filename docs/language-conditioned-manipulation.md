@@ -140,7 +140,7 @@ Report every episode and attempt, including refusals, exclusions and interventio
 | Open-vocabulary detection and segmentation | Not started; no model selected |
 | Randomised scene generator with exported ground truth | Implemented in MuJoCo: overhead and wrist renders, instance masks, ground-truth records; ranges are placeholders until measured |
 | Geometry-derived grasp and place parameters | Implemented for the cup task, in simulation only |
-| Cup-task simulation evaluation | Implemented. Validation split, 100 episodes, not used for tuning: 49 of 69 actionable episodes succeeded (Wilson 95 % interval 0.59 to 0.80). Not a gate result; G2 and G3 are not met; held-out episodes not run |
+| Cup-task simulation evaluation | Implemented. Validation split, 100 episodes, not used for tuning: 51 of 69 actionable episodes succeeded (Wilson 95 % interval 0.62 to 0.83). Not a gate result; G2 and G3 are not met; held-out episodes not run |
 | Eight-stage planner and MuJoCo plan runner | Implemented; in simulation only the teal triangle passes (10/10 seeds) |
 | Gymnasium environment and PPO | Implemented; 0/6 smoke result, privileged state |
 | Trusted execution boundary | Validators implemented; no live executor |
