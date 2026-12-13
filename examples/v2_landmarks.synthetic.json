@@ -1,0 +1,19 @@
+{
+  "evidence_note": "Illustrative correspondences for outputs/v2-synthetic-scene.png only. Not RobotEd board measurements.",
+  "image_points_px": [
+    [80, 80],
+    [560, 80],
+    [560, 400],
+    [80, 400],
+    [320, 80],
+    [320, 400]
+  ],
+  "board_points_mm": [
+    [-60, 40],
+    [60, 40],
+    [60, -40],
+    [-60, -40],
+    [0, 40],
+    [0, -40]
+  ]
+}

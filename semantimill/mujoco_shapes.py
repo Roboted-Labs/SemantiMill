@@ -50,6 +50,8 @@ BOARD_Y_MM = 140.0
 BOARD_CORNER_RADIUS_MM = 5.0
 BOARD_THICKNESS_M = 0.008
 BOARD_TOP_Z_M = BOARD_BOTTOM_Z_M + BOARD_THICKNESS_M
+OVERHEAD_CAMERA_Z_M = 0.550
+OVERHEAD_CAMERA_FOVY_DEG = 42.0
 START_FIELD_CENTER_MM = (0.0, 0.0)
 START_FIELD_X_MM = 200.0
 START_FIELD_Y_MM = 120.0
@@ -329,6 +331,17 @@ def _add_task_geometry(
     return body_names
 
 
+def _add_overhead_camera(spec: Any) -> None:
+    """Add a fixed, top-down camera used only by the rendered-perception check."""
+
+    spec.worldbody.add_camera(
+        name="semantimill_overhead_test_camera",
+        pos=[BOARD_ORIGIN_WORLD_M[0], BOARD_ORIGIN_WORLD_M[1], OVERHEAD_CAMERA_Z_M],
+        xyaxes=[1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+        fovy=OVERHEAD_CAMERA_FOVY_DEG,
+    )
+
+
 def _compose_model(
     scene_path: Path,
     task_scene: ShapeSortingScene,
@@ -336,6 +349,7 @@ def _compose_model(
     seed: int,
     jitter_limit_mm: float,
     roboted_wrist_camera: bool,
+    overhead_camera: bool = False,
 ) -> tuple[Any, Any, dict[str, str]]:
     try:
         import mujoco
@@ -354,7 +368,7 @@ def _compose_model(
         triangle_mesh_path = temp_path / "synthetic_triangle.stl"
         triangle_mesh_path.write_bytes(_triangle_stl())
         if roboted_wrist_camera:
-            source_mount = Path(__file__).resolve().parents[1] / _ROBOTED_MOUNT_RELATIVE_PATH
+            source_mount = Path(__file__).resolve().parent / _ROBOTED_MOUNT_RELATIVE_PATH
             if not source_mount.is_file():
                 raise FileNotFoundError(f"bundled wrist mount not found: {source_mount}")
             binary_mount_path = temp_path / "roboted_wrist_camera_mount.stl"
@@ -368,6 +382,8 @@ def _compose_model(
             seed=seed,
             jitter_limit_mm=jitter_limit_mm,
         )
+        if overhead_camera:
+            _add_overhead_camera(spec)
         model = spec.compile()
     return mujoco, model, body_names
 

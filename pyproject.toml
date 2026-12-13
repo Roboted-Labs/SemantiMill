@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "semantimill"
+version = "0.2.0"
+description = "Portable research tools for known-shape manipulation experiments"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+
+[project.optional-dependencies]
+vision = ["opencv-python-headless==4.14.0.94"]
+simulation = ["mujoco==4.1.0"]
+training = [
+  "mujoco==4.1.0",
+  "gymnasium==1.2.3",
+  "stable-baselines3==2.9.2",
+  "torch==2.15.0",
+]
+hardware = ["lerobot[feetech]==0.7.0"]
+
+[project.scripts]
+semantimill-demo = "semantimill.demo:main"
+semantimill-doctor = "semantimill.doctor:main"
+semantimill-shape-evaluate = "semantimill.shape_evaluate:main"
+semantimill-v2-plan = "semantimill.v2_plan:main"
+semantimill-v2-inspect = "semantimill.v2_inspect:main"
+semantimill-v2-capture = "semantimill.v2_capture:main"
+semantimill-v2-calibrate = "semantimill.v2_calibrate:main"
+semantimill-so101-ik = "semantimill.so101_kinematics:main"
+semantimill-mujoco-vision = "semantimill.mujoco_vision:main"
+semantimill-mujoco-plan = "semantimill.mujoco_plan:main"
+semantimill-so101-preflight = "semantimill.so101:main"
+
+[tool.setuptools.packages.find]
+include = ["semantimill*"]
+
+[tool.setuptools.package-data]
+semantimill = ["assets/third_party/the-robot-studio-so-arm100/*"]

@@ -2,6 +2,51 @@
 
 SemantiMill explores affordable, repeatable semantic manipulation research in a physical environment. This history records implemented work and evidence; proposed hardware and future experiments are not milestones.
 
+
+### 2026-12-13 - Simulated cup task, end to end
+
+- Added the offline pipeline for "Put the [colour] [shape] into the cup": instruction parser, attribute grounding with fail-closed refusals, a randomised scene sampler with fixed splits (scene-spec-3, split-2), a MuJoCo renderer with overhead and wrist cameras and ground-truth records, palette perception, a geometric pick-and-place planner, a closed-loop simulated executor, an evaluation harness with Wilson intervals, and a viewer and video recorder.
+- Two-cup scenes use a fixed rule: the referent must fit; the roomiest cup wins, the nearest among similarly roomy cups wins, and choices within measurement error of the tie margins are refused.
+- Results, 100 episodes per run, camera perception, success over episodes that should be acted on: development seeds used for tuning 48/59; fresh development seeds 40/56; validation 49/69 (Wilson 95 % interval 0.594 to 0.804). With simulator truth instead of perception, development 54/59. Missed grasps are the largest single cause of failure. These are simulation results; the gates have not been frozen and held-out episodes have not been run.
+- A wrist-camera measurement of cup rim height was tried and dropped: its error was larger than that of the assumed height.
+- No physical camera, kit, arm, or LeRobot action was used.
+
+### 2026-12-12 - Direction change to language-conditioned sim-to-real, and a six-target simulation check
+
+- Samuel set a new direction: a bounded instruction such as "Put the blue square into the cup" should be grounded in the camera image, executed by the arm, and learned and tuned in simulation before any supervised real-arm trials. The plan is recorded in [the language-conditioned manipulation plan](docs/language-conditioned-manipulation.md). It supersedes the earlier known-shape scope for future work; it is a proposal and nothing in it is implemented.
+- Ran the saved-image plan through the MuJoCo planner for all six fixed-layout shape and colour fixtures, with 10 seeds each and 1 mm jitter. Only the teal triangle passed (10/10). The other five failed on every seed or on some seeds, with target-outside-pocket, non-target displacement, or board-contact results. The per-shape settings tuned for the teal triangle do not transfer to the other shapes. Details are in [the benchmark notes](docs/benchmarks.md#six-target-saved-plan-check).
+
+### 2026-12-11 - Saved-image V2 plan execution in MuJoCo
+
+- Added a simulator-only runner for all eight saved image-plan waypoints, placement scoring, stage traces, and model-contact diagnostics. Close/release stages hold the arm pose while commanding only the gripper.
+- Added a reproducible sparse synthetic RGB/profile generator, `v2_plan --output`, and the `semantimill-mujoco-plan` command.
+- The generated teal-triangle plan scored 10/10 across seeds 0 through 9 with up to 1 mm reset jitter and no scored non-target displacement. Each run recorded a gripper collision-proxy touch with the adjacent teal square; one run also recorded board contact. The simulated path is not collision-free, and the scorer does not check full object fit or orientation.
+- The lightweight suite passed 48 discovered tests: 45 passed and three optional MuJoCo tests skipped. In the external MuJoCo environment, the saved-plan test passed and the SO-101 kinematics tests passed 4/4.
+- All inputs and calibration were synthetic. No physical camera, kit, arm, or LeRobot action was used. No commit, push, release, or publication.
+
+### 2026-12-11 - MuJoCo grasp and placement contact follow-up
+
+- Added a per-shape grasp-yaw offset to the portable profile and applied a synthetic triangle grasp angle of 28 degrees for the sparse MuJoCo fixture. The simulated gripper now uses a wider open target and triangle hold target tuned to this model.
+- Added a 2 mm source descent adjustment and 24 mm simulator-only place/release clearance. The test plan now passes seeds 0–9 with up to 1 mm object jitter, leaves the triangle upright, and reports zero robot-to-board, robot-to-neighbor, or robot self-contact observations.
+- Added per-stage target orientation and tool-midpoint diagnostics. The saved-plan score now fails if the target finishes more than 15 degrees from upright; the earlier position-only score could report success for a tipped piece.
+- The 10/10 result is limited to one synthetic image/profile, one generic scene, one object, and ten small-jitter seeds. It does not establish RobotEd kit fit, physical gripper calibration, camera accuracy, or hardware behavior.
+
+### 2026-12-11 — SO-101 model-based IK dry run
+
+- Added an optional command that consumes the saved V2 contact-waypoint plan, solves positions against the external SO-101 MuJoCo model, maps the model angles into candidate LeRobot targets using an explicitly selected local calibration file, and rejects targets outside the local command ranges.
+- Kept the command offline: it does not read a live arm pose, build a timed or collision-checked path, access a camera or serial port, or send an action.
+- The lightweight suite now runs 46 tests: 44 pass and two optional MuJoCo integrations skip. In the MuJoCo 4.1.0 environment, the four kinematics tests passed, including eight synthetic plan waypoints with maximum position residual 1.04 mm. Tool tilt is reported, not certified; maximum observed residual was 0.069.
+- An end-to-end temporary synthetic RGB-to-plan-to-IK CLI smoke produced eight candidate targets with maximum position residual 0.742 mm; tool-tilt residual reached 0.09276 and remains unvalidated.
+- The test mapping and board targets are illustrative only. No RobotEd camera/kit or physical SO-101 calibration, motion, or grasp was tested.
+
+### 2026-12-11 — Portable V2 package and saved-frame diagnostics
+
+- Added standard Python package metadata, pinned optional vision, MuJoCo, and training extras, and command-line entry points. The requirements files now refer to the same extras.
+- Moved the licensed upstream wrist-mount asset inside the Python package and verified that the built wheel contains the mesh and its license. The MuJoCo camera composer now locates the asset relative to the installed package.
+- Added `semantimill.v2_inspect` to render detected centers, labels, and rejection reasons over a saved frame. It performs no camera/robot I/O and does not create a motion plan.
+- Verified a pure-Python wheel install in a fresh temporary virtual environment and exercised installed CLI entry points. The offline suite ran 35 tests: 34 passed, one optional MuJoCo integration skipped. The six-case rendered-vision integration result remains from the separate MuJoCo environment.
+- The synthetic detector sensitivity sweep accepted 17/18 image-space variants; strong blur caused a safe rejection. These are software-only checks. No physical camera, RobotEd kit, or arm result is claimed.
+
 ## 2026 — Foundation
 
 ### 2026-12-10 — Offline placement-evaluation foundation

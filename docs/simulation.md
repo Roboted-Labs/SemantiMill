@@ -1,4 +1,4 @@
-﻿# MuJoCo simulation
+# MuJoCo simulation
 
 ## Purpose and status
 
@@ -12,7 +12,7 @@ A deterministic, contact-based pick-and-place controller is implemented in `sema
 
 Menagerie's stock wrist-camera assembly is not treated as the RobotEd accessory. With `--roboted-wrist-camera`, the scene composer replaces the fixed-jaw/wrist-roll visual mesh with the integrated 32 × 32 mm replacement mount, removes Menagerie's separate camera body, and adds a generic camera-module visual and sensor to the gripper link. The scene is built in memory; the external Menagerie files are not changed.
 
-The generic module thickness, lens, sensor center, and 61° field of view are visualization assumptions. The selected UVC module, camera intrinsics, and physical extrinsics have not been measured. The mount and module have no added collision geometry; SO-101 gripper collision proxies remain approximate. Rendered frames are not calibrated observations. The bundled mount asset's source and license are recorded in [`assets/third_party/the-robot-studio-so-arm100/README.md`](../assets/third_party/the-robot-studio-so-arm100/README.md).
+The generic module thickness, lens, sensor center, and 61° field of view are visualization assumptions. The selected UVC module, camera intrinsics, and physical extrinsics have not been measured. The mount and module have no added collision geometry; SO-101 gripper collision proxies remain approximate. Rendered frames are not calibrated observations. The bundled mount asset's source and license are recorded in [`semantimill/assets/third_party/the-robot-studio-so-arm100/README.md`](../semantimill/assets/third_party/the-robot-studio-so-arm100/README.md).
 
 ## Shape-board scene
 
@@ -32,6 +32,40 @@ The baseline example keeps all six colored pieces on the board but leaves the ta
 The baseline moves the uniquely identified target shape, closes the SO-101 gripper, lifts it, carries it above the board, and releases it in the matching destination. It uses simulator ground truth to locate the target; it is not a vision policy. Its outcomes are labeled as simulation evidence and passed through the core scorer.
 
 With the wrist-mount scene enabled, wrist roll 0 rad, 110 mm transport clearance, 1 mm maximum reset jitter per axis, and seeds 0 through 9, each of six target fixtures (circle, square, and triangle in teal and orange) scored **10 successes in 10 simulated episodes**, 60/60 total. The circle uses a 0.05 rad close target; the square and triangle use 0 rad. Every episode placed the target inside the pocket and kept all five other pieces within the 1 mm preservation tolerance. This small result applies only to these models, controller settings, fixtures, and software version. It does not predict physical success or establish sim-to-real fidelity. A denser reset arrangement disturbed neighboring pieces, so each current fixture leaves the target's adjacent cell empty.
+
+## Rendered-vision pick-and-place integration
+
+`semantimill.mujoco_vision` runs a separate rendered-image-to-controller experiment. It composes a synthetic fixed top-down RGB camera, renders the six pieces, uses the V2 OpenCV detector to identify the requested target and estimate its board-frame center, supplies the detected XY and configured shape height to the contact controller, and scores the resulting MuJoCo state. The motion target does not use the simulator's target XY or target Z. MuJoCo supplies the synthetic object set and contact dynamics, localization comparison, and final scoring.
+
+The six shape/color fixtures passed **6/6 at seed 0**, with maximum target-center localization error **1.493 mm**. This is a single-seed integration check, not a performance estimate. The current rendering uses generic procedural pieces and a calibrated synthetic overhead camera model. It does not use the wrist-camera sensor or its provisional optics and does not validate the RobotEd camera, physical shapes, or any hardware. The ground-truth scripted sweep above is a different experiment and must not be combined with this result.
+
+## Saved image-plan execution
+
+`semantimill.mujoco_plan` drives all eight waypoints from a saved V2 image plan through the external SO-101 model's position servos. The close and release stages hold the arm pose while commanding the gripper. For the tuned synthetic fixture, it adds a 2 mm source-descent adjustment and 24 mm to the planned place/release tool height to clear the flat board and approximate gripper collision proxies. It records object-placement scores, final uprightness, stage poses, and geometry contacts. Placement score and collision diagnostics remain separate: a geometrically valid task can still report a contact in other plans.
+
+To reproduce and view the synthetic end-to-end experiment, install the vision dependencies into one Python environment and use an environment with MuJoCo and the external Menagerie scene for simulation. Remove `--viewer` to run headless:
+
+```powershell
+$VisionPythonPath = ".venv\Scripts\python.exe"
+$MujocoPythonPath = "path\to\MuJoCo\python.exe"
+$MenagerieScene = "path\to\mujoco_menagerie\robotstudio_so101\scene.xml"
+& $VisionPythonPath -m pip install -r requirements-vision.txt
+& $VisionPythonPath examples/make_synthetic_v2_mujoco_trial.py
+& $VisionPythonPath -m semantimill.v2_plan `
+  outputs/synthetic-v2-mujoco/scene.png `
+  --profile outputs/synthetic-v2-mujoco/profile.json `
+  --instruction "Move the teal triangle to the triangle pocket" `
+  --output outputs/synthetic-v2-mujoco/plan.json
+& $MujocoPythonPath -m semantimill.mujoco_plan `
+  outputs/synthetic-v2-mujoco/plan.json `
+  --scene $MenagerieScene `
+  --trial examples/shape_sorting_trial.json `
+  --seed 0 `
+  --jitter-mm 1 `
+  --viewer
+```
+
+`examples/make_synthetic_v2_mujoco_trial.py` creates a synthetic image/profile aligned to the generic sparse task fixture. Its 60 mm pregrasp and 110 mm lift/transport clearances are simulation settings, not measured hardware values. The generated saved image plan passed 10/10 seeds with up to 1 mm reset jitter, finished upright, and reported zero robot-to-neighbor, robot-to-board, or self contacts. The model-specific setup uses a synthetic triangle grasp-yaw offset, shape-specific gripper target, 2 mm source-descent adjustment, and 24 mm place/release clearance. These settings are not hardware calibration. The scorer checks object centers and upright orientation, not full piece containment or recessed-pocket fit. See [benchmark details](benchmarks.md#saved-image-plan-execution).
 
 ## Run the simulation
 
@@ -59,6 +93,38 @@ The command prints a JSON episode record with the scorer outcome and stage trace
 ```
 
 The baseline requires only MuJoCo and the supplied Menagerie scene at runtime. Neither is installed, downloaded, or modified by SemantiMill. The core scorer and offline commands do not import MuJoCo.
+
+To reproduce the rendered-vision integration, install `requirements-vision.txt` into the same Python environment and pass each fixture to the experiment:
+
+```powershell
+& $MujocoPythonPath -m pip install -r requirements-vision.txt
+& $MujocoPythonPath -m semantimill.mujoco_vision `
+  --scene $MenagerieScene `
+  --trial examples/shape_sorting_trial.json `
+  --trial examples/shape_sorting_circle_trial.json `
+  --trial examples/shape_sorting_square_trial.json `
+  --trial examples/shape_sorting_orange_triangle_trial.json `
+  --trial examples/shape_sorting_orange_circle_trial.json `
+  --trial examples/shape_sorting_orange_square_trial.json `
+  --seed 0
+```
+
+The command exits nonzero unless every supplied trial scores success and prints each detection, position error, controller input source, and final score. Optional `--image-dir outputs/rendered-v2` saves the synthetic RGB frames for inspection. Install `requirements-vision.txt` only in the selected MuJoCo Python environment; the core package remains OpenCV-free.
+
+### Watch a cup-task episode
+
+`semantimill.sim_watch` runs one randomised "Put the [colour] [shape] into the cup" episode and shows it in a MuJoCo window, in real time by default, with the instruction, status and a wrist-camera inset. Held-out seeds are refused.
+
+```powershell
+& $MujocoPythonPath -m semantimill.sim_watch --scene $MenagerieScene --seed 6
+```
+
+`--speed 0.5` slows playback; `--mode oracle` replaces perception with simulator truth. To make a video, record frames without a window, then encode them with any interpreter that has OpenCV:
+
+```powershell
+& $MujocoPythonPath -m semantimill.sim_watch --scene $MenagerieScene --seed 6 --record outputs/watch-seed6 --no-viewer
+python -m semantimill.sim_watch --encode outputs/watch-seed6 --out outputs/watch-seed6.mp4
+```
 
 ## Gymnasium observations and actions
 
@@ -103,7 +169,7 @@ The trainer saves the policy zip and JSON evaluation record under ignored `outpu
 
 The simulator composes the arm and task geometry in memory. A named-body state adapter converts MuJoCo world positions to the task's millimeter frame. The evaluator remains a separate function from the policy, but the current Gymnasium observation and shaping reward both use privileged simulator state; this is not a camera policy or a protected process boundary.
 
-The current simulation does not model recessed-pocket contact, rounded board edges, the camera mount's collisions, calibrated camera optics, real servo dynamics, or measured material friction. The Gymnasium interface is now defined and a PPO trainer runs, but the policy has not solved the task. Next simulation work is to try denser target layouts and improve collision/contact modeling. Compare any later simulation result with separately labeled physical trials only after the hardware returns and model parameters are measured.
+The current simulation does not model recessed-pocket contact, rounded board edges, the RobotEd camera mount's added collisions, calibrated camera optics, real servo dynamics, or measured material friction. The saved-plan runner reports contacts from the stock SO-101 gripper collision proxies and checks target uprightness; its tuned triangle route is collision-free only in the one generic fixture used for the 10-seed experiment. The Gymnasium interface is defined and a PPO trainer runs, but the policy has not solved the task. Next simulation work is to add measured kit geometry and test other pieces, placements, and layouts. Compare later simulation results with separately labeled physical trials only after the hardware returns and model parameters are measured.
 
 ## References
 

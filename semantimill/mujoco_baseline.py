@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import time
 from typing import Any
 
 from .mujoco_shapes import (
@@ -17,6 +18,7 @@ from .mujoco_shapes import (
     BOARD_TOP_Z_M,
     OBJECT_HALF_HEIGHT_M,
     _compose_model,
+    _task_to_world_xy,
     capture_task_scene,
     score_simulated_scenes,
 )
@@ -210,6 +212,7 @@ def _move_tip_midpoint(
     gripper_rad: float,
     wrist_roll_rad: float,
     steps: int,
+    viewer_sync=None,
 ) -> dict[str, Any]:
     import numpy as np
 
@@ -228,12 +231,15 @@ def _move_tip_midpoint(
         data.ctrl[actuator_ids[name]] = value
     data.ctrl[actuator_ids[WRIST_ROLL_JOINT]] = wrist_roll_rad
     data.ctrl[actuator_ids[GRIPPER_JOINT]] = gripper_rad
-    for _ in range(steps):
-        mujoco.mj_step(model, data)
+    _step_simulation(mujoco, model, data, steps, viewer_sync=viewer_sync)
     mujoco.mj_forward(model, data)
     tracking_error = float(np.linalg.norm(target_m - controller.midpoint()))
     gripper_rotation = np.zeros(9, dtype=float)
     mujoco.mju_quat2Mat(gripper_rotation, data.xquat[controller.gripper_body_id])
+    joint_positions = {}
+    for name in (*ARM_JOINTS, WRIST_ROLL_JOINT, GRIPPER_JOINT):
+        joint_id = _id(mujoco, model, mujoco.mjtObj.mjOBJ_JOINT, name)
+        joint_positions[name] = float(data.qpos[int(model.jnt_qposadr[joint_id])])
     return {
         "target_midpoint_world_m": [float(value) for value in target_m],
         "tool_axis_z_world": [
@@ -244,7 +250,57 @@ def _move_tip_midpoint(
         "tracking_error_mm": round(tracking_error * 1000.0, 3),
         "ik_iterations": iterations,
         "physics_steps": steps,
+        "joint_positions_rad": joint_positions,
+        "joint_targets_rad": {
+            **{
+                name: float(value)
+                for name, value in zip(ARM_JOINTS, target_qpos, strict=True)
+            },
+            WRIST_ROLL_JOINT: wrist_roll_rad,
+            GRIPPER_JOINT: gripper_rad,
+        },
     }
+
+
+class _ViewerPacer:
+    """Synchronize a passive MuJoCo viewer and pace simulation near real time."""
+
+    def __init__(self, handle: Any, data: Any) -> None:
+        self.handle = handle
+        self.data = data
+        self.start_wall = time.perf_counter()
+        self.start_simulation = float(data.time)
+
+    def sync(self) -> None:
+        if not self.handle.is_running():
+            return
+        self.handle.sync()
+        target_wall = self.start_wall + (float(self.data.time) - self.start_simulation)
+        delay = target_wall - time.perf_counter()
+        if delay > 0:
+            time.sleep(delay)
+
+    def wait_until_closed(self) -> None:
+        try:
+            while self.handle.is_running():
+                self.handle.sync()
+                time.sleep(0.02)
+        finally:
+            self.handle.close()
+
+
+def _step_simulation(
+    mujoco: Any,
+    model: Any,
+    data: Any,
+    steps: int,
+    *,
+    viewer_sync=None,
+) -> None:
+    for index in range(steps):
+        mujoco.mj_step(model, data)
+        if viewer_sync is not None and (index + 1) % 10 == 0:
+            viewer_sync()
 
 
 def _contact_geoms_for_body(mujoco: Any, model: Any, data: Any, body_id: int) -> list[str]:
@@ -270,6 +326,8 @@ def run_trial(
     roboted_wrist_camera: bool = True,
     wrist_roll_rad: float = WRIST_ROLL_RAD,
     gripper_hold_rad: float | None = None,
+    target_board_mm: tuple[float, float] | None = None,
+    show_viewer: bool = False,
 ) -> tuple[dict[str, Any], Any, Any]:
     """Run one deterministic simulator-only pick, transport, release, and score."""
 
@@ -308,6 +366,11 @@ def run_trial(
         for name in (*ARM_JOINTS, WRIST_ROLL_JOINT, GRIPPER_JOINT)
     }
     controller = _TipMidpointIK(mujoco, model, data)
+    viewer_pacer = None
+    if show_viewer:
+        from mujoco import viewer as mujoco_viewer
+
+        viewer_pacer = _ViewerPacer(mujoco_viewer.launch_passive(model, data), data)
     target_body_id = _id(
         mujoco,
         model,
@@ -318,10 +381,16 @@ def run_trial(
     # Set the known grasp orientation/opening before capturing the settled start.
     data.ctrl[actuator_ids[WRIST_ROLL_JOINT]] = wrist_roll_rad
     data.ctrl[actuator_ids[GRIPPER_JOINT]] = GRIPPER_OPEN_RAD
-    for _ in range(100):
-        mujoco.mj_step(model, data)
+    _step_simulation(mujoco, model, data, 100, viewer_sync=viewer_pacer.sync if viewer_pacer else None)
     initial_scene = capture_task_scene(mujoco, model, data, template_scene, body_names)
     target_position = data.xpos[target_body_id].copy()
+    control_target_height_source = "simulator_target_body"
+    if target_board_mm is not None:
+        if len(target_board_mm) != 2 or not all(math.isfinite(value) for value in target_board_mm):
+            raise ValueError("target_board_mm must contain two finite coordinates")
+        target_position[0], target_position[1] = _task_to_world_xy(*target_board_mm)
+        target_position[2] = BOARD_TOP_Z_M + OBJECT_HALF_HEIGHT_M
+        control_target_height_source = "configured_shape_geometry"
     trace: list[dict[str, Any]] = []
 
     pregrasp = target_position.copy()
@@ -339,6 +408,7 @@ def run_trial(
                 gripper_rad=GRIPPER_OPEN_RAD,
                 wrist_roll_rad=wrist_roll_rad,
                 steps=400,
+                viewer_sync=viewer_pacer.sync if viewer_pacer else None,
             ),
         }
     )
@@ -356,19 +426,23 @@ def run_trial(
                 gripper_rad=GRIPPER_OPEN_RAD,
                 wrist_roll_rad=wrist_roll_rad,
                 steps=400,
+                viewer_sync=viewer_pacer.sync if viewer_pacer else None,
             ),
         }
     )
     trace[-1]["target_position_world_m"] = [float(value) for value in data.xpos[target_body_id]]
 
     data.ctrl[actuator_ids[GRIPPER_JOINT]] = gripper_hold_rad
-    for _ in range(400):
-        mujoco.mj_step(model, data)
+    _step_simulation(mujoco, model, data, 400, viewer_sync=viewer_pacer.sync if viewer_pacer else None)
     after_close = data.xpos[target_body_id].copy()
     trace.append(
         {
             "stage": "close",
             "target_position_world_m": [float(value) for value in after_close],
+            "target_to_tool_midpoint_mm": round(
+                float(np.linalg.norm(after_close - controller.midpoint())) * 1000.0,
+                3,
+            ),
             "gripper_joint_rad": float(data.qpos[controller.gripper_qpos_address]),
             "target_contact_geoms": _contact_geoms_for_body(
                 mujoco, model, data, target_body_id
@@ -392,6 +466,7 @@ def run_trial(
                 gripper_rad=gripper_hold_rad,
                 wrist_roll_rad=wrist_roll_rad,
                 steps=600,
+                viewer_sync=viewer_pacer.sync if viewer_pacer else None,
             ),
         }
     )
@@ -399,6 +474,10 @@ def run_trial(
     trace[-1]["target_position_world_m"] = [float(value) for value in after_lift]
     trace[-1]["target_contact_geoms"] = _contact_geoms_for_body(
         mujoco, model, data, target_body_id
+    )
+    trace[-1]["target_to_tool_midpoint_mm"] = round(
+        float(np.linalg.norm(after_lift - controller.midpoint())) * 1000.0,
+        3,
     )
 
     pocket_x_mm, pocket_y_mm = _target_pocket_center(
@@ -428,6 +507,7 @@ def run_trial(
                 gripper_rad=gripper_hold_rad,
                 wrist_roll_rad=wrist_roll_rad,
                 steps=700,
+                viewer_sync=viewer_pacer.sync if viewer_pacer else None,
             ),
         }
     )
@@ -444,6 +524,7 @@ def run_trial(
                 gripper_rad=gripper_hold_rad,
                 wrist_roll_rad=wrist_roll_rad,
                 steps=600,
+                viewer_sync=viewer_pacer.sync if viewer_pacer else None,
             ),
         }
     )
@@ -451,8 +532,7 @@ def run_trial(
         mujoco, model, data, target_body_id
     )
     data.ctrl[actuator_ids[GRIPPER_JOINT]] = GRIPPER_OPEN_RAD
-    for _ in range(500):
-        mujoco.mj_step(model, data)
+    _step_simulation(mujoco, model, data, 500, viewer_sync=viewer_pacer.sync if viewer_pacer else None)
     final_scene = capture_task_scene(mujoco, model, data, template_scene, body_names)
     trace.append(
         {
@@ -481,6 +561,12 @@ def run_trial(
         "gripper_open_rad": GRIPPER_OPEN_RAD,
         "gripper_hold_rad": gripper_hold_rad,
         "transport_clearance_mm": transport_clearance_mm,
+        "control_target_source": "camera_detection" if target_board_mm is not None else "simulator_ground_truth",
+        "control_target_height_source": control_target_height_source,
+        "control_target_board_mm": list(target_board_mm) if target_board_mm is not None else [
+            round((float(target_position[0]) - BOARD_ORIGIN_WORLD_M[0]) * 1000.0, 3),
+            round((float(target_position[1]) - BOARD_ORIGIN_WORLD_M[1]) * 1000.0, 3),
+        ],
         "simulated_seconds": round(float(data.time), 4),
         "grasp_lift_mm": round(float(after_lift[2] - after_close[2]) * 1000.0, 3),
         "score": {
@@ -501,6 +587,8 @@ def run_trial(
         },
         "stage_trace": trace,
     }
+    if viewer_pacer is not None:
+        viewer_pacer.wait_until_closed()
     return report, model, data
 
 

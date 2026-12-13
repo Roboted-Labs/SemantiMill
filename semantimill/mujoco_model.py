@@ -216,7 +216,7 @@ def _load_model_and_data(
     if not roboted_wrist_camera:
         model = mujoco.MjModel.from_xml_path(str(scene_path))
     else:
-        source_mount = Path(__file__).resolve().parents[1] / _ROBOTED_MOUNT_RELATIVE_PATH
+        source_mount = Path(__file__).resolve().parent / _ROBOTED_MOUNT_RELATIVE_PATH
         if not source_mount.is_file():
             raise FileNotFoundError(f"bundled RobotEd-compatible mount not found: {source_mount}")
         spec = mujoco.MjSpec.from_file(str(scene_path))
