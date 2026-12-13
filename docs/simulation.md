@@ -115,6 +115,16 @@ The command exits nonzero unless every supplied trial scores success and prints 
 
 `semantimill.sim_watch` runs one randomised "Put the [colour] [shape] into the cup" episode and shows it in a MuJoCo window, in real time by default, with the instruction, status and a wrist-camera inset. Held-out seeds are refused.
 
+Example stills and a short captioned reel are in [`docs/images/cup-task/`](images/cup-task/):
+
+![Two-cup grasp with wrist inset](images/cup-task/grasp-two-cups-seed20.png)
+
+![Correct refusal when two teal circles match](images/cup-task/refusal-ambiguous-seed24.png)
+
+![Overhead camera view of a randomised scene](images/cup-task/overhead-seed330.png)
+
+[highlights.mp4](images/cup-task/highlights.mp4) — six development episodes (successes and one correct refusal). These are simulation renders, not physical-arm evidence.
+
 ```powershell
 & $MujocoPythonPath -m semantimill.sim_watch --scene $MenagerieScene --seed 6
 ```

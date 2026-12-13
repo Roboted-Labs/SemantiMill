@@ -3,6 +3,10 @@
 SemantiMill explores affordable, repeatable semantic manipulation research in a physical environment. This history records implemented work and evidence; proposed hardware and future experiments are not milestones.
 
 
+### 2026-12-13 - Cup-task screenshots and highlight reel in the docs
+
+- Added MuJoCo stills and a compressed highlight video under `docs/images/cup-task/` (overhead view, grasps, successes, and a correct refusal), linked from the README and the simulation guide. Simulation only.
+
 ### 2026-12-13 - Fewer missed grasps in the simulated cup task
 
 - Diagnosed the missed grasps on development seeds. Two causes were fixed in the wrist-camera correction: close to the table the gripper's shadow made the target too dark to detect, and a nearby cup rim could hide part of the target and bias its position. The wrist camera now accepts shaded target pixels, and a look in which the target appears smaller than in the previous, more distant look is not trusted.

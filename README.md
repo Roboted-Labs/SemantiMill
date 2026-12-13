@@ -10,6 +10,17 @@ This project is an offline and simulation prototype. Its current code identifies
 
 The planned direction is language-conditioned pick-and-place: a bounded instruction such as "Put the blue square into the cup" is parsed, the referent and destination are found in the camera image, the object is grasped and placed, and an independent scorer checks the result. The system would be trained and tuned in simulation on randomised scenes, then tested on the SO-ARM101 in supervised stages. No part of this has been validated on hardware. See [the language-conditioned manipulation plan](docs/language-conditioned-manipulation.md) and [the roadmap](docs/roadmap.md).
 
+<p align="center">
+  <img src="docs/images/cup-task/grasp-two-cups-seed20.png" alt="Simulated SO-101 grasping a blue square next to two cups, with the wrist-camera inset" width="720" />
+</p>
+
+<p align="center">
+  <img src="docs/images/cup-task/success-two-cups-seed20.png" alt="Same episode after a successful place" width="360" />
+  <img src="docs/images/cup-task/refusal-ambiguous-seed24.png" alt="Correct refusal when two teal circles match the instruction" width="360" />
+</p>
+
+Simulation only: the [highlight reel](docs/images/cup-task/highlights.mp4) and [more stills](docs/images/cup-task/) are MuJoCo renders with camera perception, not physical-arm evidence.
+
 Parts of the current code are reusable for this direction: the task model and scorer, the known-colour OpenCV detector, the eight-stage planner and the MuJoCo runner. In simulation, the planner works for one fixed-layout case (the teal triangle, 10/10 seeds) and fails for the other five shape and colour cases tested on 2026-12-12. Physical camera calibration, kit measurements, arm-specific calibration, LeRobot actuation and hardware acceptance remain outstanding.
 
 Existing work already covers autonomous policy evaluation, robot-mediated free-object reset, SO-101 benchmarking, automated scene switching, and broad robot-research loops. V1 makes no novelty claim. See [methodology and related work](docs/methodology.md).
